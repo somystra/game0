@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sword Masters - 3D Multiplayer RPG</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Raleway:wght@300;400;600&display=swap');
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+  :root{
+    --gold:#FFD700;--gold2:#FFA500;--dark:#0a0a14;--dark2:#12121f;
+    --dark3:#1a1a2e;--red:#c0392b;--blue:#1e3a8a;--green:#15803d;
+    --purple:#7c3aed;--text:#e8e0d0;--border:#FFD70044;
+  }
+  body{background:var(--dark);color:var(--text);font-family:'Raleway',sans-serif;overflow:hidden;height:100vh;width:100vw;}
+
+  /* ====== SCREENS ====== */
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;}
+  .screen.active{display:flex;}
+
+  /* ====== LOGIN SCREEN ====== */
+  #loginScreen{background:radial-gradient(ellipse at center, #1a1a3e 0%, #0a0a14 70%);}
+  .particles{position:absolute;inset:0;overflow:hidden;pointer-events:none;}
+  .particle{position:absolute;width:2px;height:2px;background:var(--gold);border-radius:50%;animation:float linear infinite;opacity:0;}
+  @keyframes float{0%{transform:translateY(100vh) translateX(0);opacity:1;}100%{transform:translateY(-10px) translateX(var(--dx));opacity:0;}}
+  .logo-container{text-align:center;margin-bottom:40px;animation:logoIn 1s ease;}
+  @keyframes logoIn{from{opacity:0;transform:translateY(-30px);}to{opacity:1;transform:translateY(0);}}
+  .logo-icon{font-size:80px;filter:drop-shadow(0 0 20px var(--gold));animation:pulse 2s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{filter:drop-shadow(0 0 15px var(--gold));}50%{filter:drop-shadow(0 0 35px var(--gold));}}
+  .logo-title{font-family:'Cinzel',serif;font-size:52px;font-weight:900;background:linear-gradient(135deg,#FFD700,#FF8C00,#FFD700);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none;letter-spacing:3px;}
+  .logo-sub{font-size:14px;letter-spacing:6px;color:#aaa;margin-top:5px;font-weight:300;}
+  .login-box{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:16px;padding:40px;width:380px;backdrop-filter:blur(10px);}
+  .login-box h2{font-family:'Cinzel',serif;text-align:center;margin-bottom:24px;color:var(--gold);font-size:20px;}
+  .input-group{margin-bottom:16px;}
+  .input-group label{display:block;font-size:12px;letter-spacing:2px;color:#888;margin-bottom:6px;text-transform:uppercase;}
+  .input-group input{width:100%;background:rgba(255,255,255,0.05);border:1px solid #333;border-radius:8px;padding:12px 16px;color:var(--text);font-family:'Raleway',sans-serif;font-size:15px;transition:border-color 0.3s;}
+  .input-group input:focus{outline:none;border-color:var(--gold);}
+  .btn-gold{width:100%;padding:14px;background:linear-gradient(135deg,#FFD700,#FFA500);border:none;border-radius:8px;color:#000;font-family:'Cinzel',serif;font-size:16px;font-weight:700;cursor:pointer;letter-spacing:2px;transition:all 0.3s;margin-top:8px;}
+  .btn-gold:hover{transform:translateY(-2px);box-shadow:0 8px 25px rgba(255,165,0,0.4);}
+  .btn-outline{width:100%;padding:12px;background:transparent;border:1px solid var(--gold);border-radius:8px;color:var(--gold);font-family:'Raleway',sans-serif;font-size:14px;cursor:pointer;margin-top:8px;transition:all 0.3s;letter-spacing:1px;}
+  .btn-outline:hover{background:rgba(255,215,0,0.1);}
+  .login-footer{text-align:center;margin-top:16px;font-size:13px;color:#666;}
+  .login-footer span{color:var(--gold);cursor:pointer;} .login-footer span:hover{text-decoration:underline;}
+  .error-msg{color:#ff6b6b;font-size:13px;text-align:center;margin-top:8px;min-height:20px;}
+
+  /* ====== LOBBY SCREEN ====== */
+  #lobbyScreen{background:var(--dark);flex-direction:row;align-items:stretch;}
+  .sidebar{width:280px;background:var(--dark2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:0;}
+  .sidebar-header{padding:20px;border-bottom:1px solid var(--border);}
+  .sidebar-header .logo-small{font-family:'Cinzel',serif;font-size:20px;color:var(--gold);text-align:center;}
+  .player-card{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;}
+  .avatar-circle{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-family:'Cinzel',serif;font-weight:700;color:#000;font-size:18px;flex-shrink:0;}
+  .player-info .name{font-weight:600;font-size:15px;}
+  .player-info .level{font-size:12px;color:var(--gold);margin-top:2px;}
+  .xp-bar{height:4px;background:#333;border-radius:2px;margin-top:4px;overflow:hidden;}
+  .xp-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));border-radius:2px;transition:width 0.5s;}
+  .sidebar-menu{flex:1;overflow-y:auto;padding:8px 0;}
+  .menu-item{display:flex;align-items:center;gap:10px;padding:12px 20px;cursor:pointer;transition:background 0.2s;font-size:14px;border-left:3px solid transparent;}
+  .menu-item:hover{background:rgba(255,215,0,0.05);}
+  .menu-item.active{background:rgba(255,215,0,0.08);border-left-color:var(--gold);color:var(--gold);}
+  .menu-item .icon{font-size:18px;width:22px;text-align:center;}
+  .sidebar-bottom{padding:16px 20px;border-top:1px solid var(--border);}
+  .btn-logout{width:100%;padding:10px;background:rgba(192,57,43,0.2);border:1px solid rgba(192,57,43,0.4);border-radius:8px;color:#ff6b6b;cursor:pointer;font-size:13px;transition:all 0.3s;font-family:'Raleway',sans-serif;}
+  .btn-logout:hover{background:rgba(192,57,43,0.3);}
+  .main-content{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+  .top-bar{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--border);background:var(--dark2);}
+  .top-bar h1{font-family:'Cinzel',serif;font-size:20px;color:var(--gold);}
+  .stats-row{display:flex;gap:16px;}
+  .stat-badge{background:rgba(255,215,0,0.08);border:1px solid var(--border);border-radius:8px;padding:6px 14px;font-size:13px;display:flex;align-items:center;gap:6px;}
+  .stat-badge .val{font-weight:700;color:var(--gold);}
+  .panel-area{flex:1;overflow-y:auto;padding:24px;}
+  /* Panels */
+  .panel{display:none;} .panel.active{display:block;}
+  .section-title{font-family:'Cinzel',serif;font-size:18px;color:var(--gold);margin-bottom:20px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  /* Worlds panel */
+  .worlds-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px;}
+  .world-card{background:var(--dark3);border:1px solid #333;border-radius:12px;overflow:hidden;cursor:pointer;transition:all 0.3s;position:relative;}
+  .world-card:hover{border-color:var(--gold);transform:translateY(-4px);box-shadow:0 12px 30px rgba(0,0,0,0.4);}
+  .world-img{height:140px;display:flex;align-items:center;justify-content:center;font-size:60px;position:relative;overflow:hidden;}
+  .world-img::after{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,transparent 40%,rgba(0,0,0,0.6));}
+  .world-info{padding:16px;}
+  .world-name{font-family:'Cinzel',serif;font-size:16px;margin-bottom:4px;}
+  .world-desc{font-size:12px;color:#888;margin-bottom:10px;line-height:1.5;}
+  .world-meta{display:flex;justify-content:space-between;align-items:center;}
+  .world-players{font-size:12px;color:#666;}
+  .world-level{font-size:11px;color:var(--gold);background:rgba(255,215,0,0.1);padding:3px 8px;border-radius:4px;}
+  .world-locked{position:absolute;top:12px;right:12px;font-size:20px;}
+  /* Equipment panel */
+  .equip-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:16px;}
+  .equip-card{background:var(--dark3);border:1px solid #333;border-radius:10px;padding:16px;text-align:center;cursor:pointer;transition:all 0.3s;position:relative;}
+  .equip-card:hover{border-color:var(--gold);}
+  .equip-card.equipped{border-color:var(--gold);background:rgba(255,215,0,0.05);}
+  .equip-card.equipped::after{content:'✓';position:absolute;top:8px;right:8px;color:var(--gold);font-size:14px;font-weight:700;}
+  .equip-icon{font-size:40px;margin-bottom:8px;}
+  .equip-name{font-size:13px;font-weight:600;margin-bottom:4px;}
+  .equip-stats{font-size:11px;color:#888;}
+  .rarity-common{color:#aaa;} .rarity-rare{color:#4fc3f7;} .rarity-epic{color:#ce93d8;} .rarity-legendary{color:var(--gold);}
+  /* Leaderboard panel */
+  .leaderboard-table{width:100%;border-collapse:collapse;}
+  .leaderboard-table th{text-align:left;padding:10px 16px;font-size:12px;letter-spacing:2px;color:#666;text-transform:uppercase;border-bottom:1px solid #333;}
+  .leaderboard-table td{padding:12px 16px;border-bottom:1px solid #1a1a2e;font-size:14px;}
+  .leaderboard-table tr:hover td{background:rgba(255,215,0,0.03);}
+  .rank-num{font-family:'Cinzel',serif;font-weight:700;color:#666;font-size:16px;}
+  .rank-1 .rank-num{color:#FFD700;} .rank-2 .rank-num{color:#C0C0C0;} .rank-3 .rank-num{color:#CD7F32;}
+  .lb-name{font-weight:600;}
+  .lb-score{color:var(--gold);font-weight:700;}
+  .lb-level{font-size:12px;color:#888;}
+  /* Shop panel */
+  .shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;}
+  .shop-card{background:var(--dark3);border:1px solid #333;border-radius:12px;padding:20px;text-align:center;transition:all 0.3s;}
+  .shop-card:hover{border-color:var(--gold);}
+  .shop-icon{font-size:48px;margin-bottom:12px;}
+  .shop-name{font-family:'Cinzel',serif;font-size:15px;margin-bottom:4px;}
+  .shop-desc{font-size:12px;color:#777;margin-bottom:12px;line-height:1.5;}
+  .shop-price{color:var(--gold);font-weight:700;font-size:16px;margin-bottom:10px;}
+  .btn-buy{padding:8px 20px;background:linear-gradient(135deg,#FFD700,#FFA500);border:none;border-radius:6px;color:#000;font-weight:700;cursor:pointer;font-size:13px;transition:all 0.3s;font-family:'Raleway',sans-serif;}
+  .btn-buy:hover{transform:scale(1.05);}
+  /* Profile panel */
+  .profile-container{max-width:600px;}
+  .profile-header{display:flex;align-items:center;gap:24px;margin-bottom:30px;padding:24px;background:var(--dark3);border-radius:12px;border:1px solid var(--border);}
+  .profile-avatar{width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-family:'Cinzel',serif;font-weight:700;color:#000;font-size:32px;flex-shrink:0;}
+  .profile-stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px;}
+  .profile-stat{background:var(--dark3);border:1px solid #333;border-radius:8px;padding:16px;text-align:center;}
+  .profile-stat .val{font-family:'Cinzel',serif;font-size:24px;color:var(--gold);font-weight:700;}
+  .profile-stat .lbl{font-size:11px;color:#666;margin-top:4px;letter-spacing:1px;text-transform:uppercase;}
+
+  /* ====== GAME SCREEN ====== */
+  #gameScreen{background:#000;position:relative;}
+  #gameCanvas{width:100%;height:100%;display:block;}
+  .game-hud{position:absolute;inset:0;pointer-events:none;}
+  .hud-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:16px;}
+  .hud-health{background:rgba(0,0,0,0.6);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 16px;min-width:200px;}
+  .health-label{font-size:11px;letter-spacing:2px;color:#aaa;margin-bottom:6px;text-transform:uppercase;}
+  .health-bar{height:8px;background:#333;border-radius:4px;overflow:hidden;}
+  .health-fill{height:100%;background:linear-gradient(90deg,#c0392b,#e74c3c);border-radius:4px;transition:width 0.3s;}
+  .mana-bar{height:6px;background:#333;border-radius:3px;overflow:hidden;margin-top:4px;}
+  .mana-fill{height:100%;background:linear-gradient(90deg,#1e3a8a,#3b82f6);border-radius:3px;transition:width 0.3s;}
+  .hud-minimap{background:rgba(0,0,0,0.7);border:1px solid rgba(255,255,255,0.1);border-radius:8px;width:150px;height:150px;overflow:hidden;position:relative;}
+  .minimap-canvas{width:100%;height:100%;}
+  .hud-bottom{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:center;padding:16px;}
+  .skill-bar{display:flex;gap:8px;background:rgba(0,0,0,0.7);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:10px;}
+  .skill-slot{width:54px;height:54px;background:rgba(255,255,255,0.05);border:1px solid #444;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:24px;position:relative;cursor:pointer;transition:border-color 0.2s;}
+  .skill-slot:hover{border-color:var(--gold);}
+  .skill-slot .key{position:absolute;bottom:2px;right:4px;font-size:10px;color:#666;}
+  .skill-cooldown{position:absolute;inset:0;background:rgba(0,0,0,0.7);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;opacity:0;transition:opacity 0.3s;}
+  .hud-players{position:absolute;top:16px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.6);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:8px 16px;pointer-events:auto;}
+  .online-dot{width:8px;height:8px;background:#22c55e;border-radius:50%;display:inline-block;margin-right:6px;animation:blink 2s ease-in-out infinite;}
+  @keyframes blink{0%,100%{opacity:1;}50%{opacity:0.4;}}
+  .hud-chat{position:absolute;bottom:90px;left:16px;width:280px;pointer-events:auto;}
+  .chat-messages{background:rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px;height:120px;overflow-y:auto;margin-bottom:6px;font-size:12px;}
+  .chat-msg{margin-bottom:4px;line-height:1.4;}
+  .chat-msg .sender{color:var(--gold);font-weight:600;}
+  .chat-input-row{display:flex;gap:6px;}
+  .chat-input{flex:1;background:rgba(0,0,0,0.6);border:1px solid #444;border-radius:6px;padding:6px 10px;color:#fff;font-size:12px;font-family:'Raleway',sans-serif;}
+  .chat-input:focus{outline:none;border-color:var(--gold);}
+  .chat-send{background:var(--gold);border:none;border-radius:6px;padding:6px 10px;color:#000;font-weight:700;cursor:pointer;font-size:12px;}
+  .btn-back-game{position:absolute;top:16px;right:16px;background:rgba(0,0,0,0.6);border:1px solid rgba(255,255,255,0.2);border-radius:8px;color:#fff;padding:8px 16px;cursor:pointer;pointer-events:auto;font-family:'Raleway',sans-serif;font-size:13px;transition:all 0.3s;}
+  .btn-back-game:hover{border-color:var(--gold);color:var(--gold);}
+  .kill-feed{position:absolute;top:16px;right:16px;display:flex;flex-direction:column;gap:6px;pointer-events:none;}
+  .kill-item{background:rgba(0,0,0,0.7);border-left:3px solid var(--gold);padding:6px 12px;border-radius:0 6px 6px 0;font-size:12px;animation:killFade 4s forwards;}
+  @keyframes killFade{0%{opacity:0;transform:translateX(20px);}10%{opacity:1;transform:translateX(0);}80%{opacity:1;}100%{opacity:0;}}
+  .damage-num{position:absolute;font-family:'Cinzel',serif;font-size:20px;font-weight:700;color:#ff4444;text-shadow:0 0 10px #ff0000;pointer-events:none;animation:dmgFloat 1.5s forwards;}
+  @keyframes dmgFloat{0%{opacity:1;transform:translateY(0);}100%{opacity:0;transform:translateY(-60px);}}
+
+  /* ====== ADMIN SCREEN ====== */
+  #adminScreen{background:var(--dark);flex-direction:row;align-items:stretch;}
+  .admin-sidebar{width:220px;background:#0d0d1a;border-right:1px solid #FFD70022;display:flex;flex-direction:column;padding:0;}
+  .admin-logo{padding:20px;border-bottom:1px solid #FFD70022;font-family:'Cinzel',serif;font-size:16px;color:#ff6b6b;text-align:center;}
+  .admin-logo span{font-size:11px;display:block;color:#666;margin-top:2px;letter-spacing:2px;}
+  .admin-menu-item{display:flex;align-items:center;gap:8px;padding:12px 16px;cursor:pointer;transition:background 0.2s;font-size:13px;border-left:3px solid transparent;}
+  .admin-menu-item:hover{background:rgba(255,107,107,0.05);}
+  .admin-menu-item.active{background:rgba(255,107,107,0.08);border-left-color:#ff6b6b;color:#ff6b6b;}
+  .admin-main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+  .admin-topbar{padding:16px 24px;border-bottom:1px solid #FFD70022;display:flex;justify-content:space-between;align-items:center;background:#0d0d1a;}
+  .admin-topbar h2{font-family:'Cinzel',serif;font-size:18px;color:#ff6b6b;}
+  .admin-content{flex:1;overflow-y:auto;padding:24px;}
+  .admin-panel{display:none;} .admin-panel.active{display:block;}
+  .admin-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-bottom:28px;}
+  .admin-card{background:var(--dark3);border:1px solid #333;border-radius:10px;padding:20px;}
+  .admin-card .aval{font-family:'Cinzel',serif;font-size:32px;font-weight:700;color:var(--gold);}
+  .admin-card .albl{font-size:12px;color:#666;margin-top:4px;text-transform:uppercase;letter-spacing:1px;}
+  .admin-card .achange{font-size:12px;margin-top:6px;}
+  .achange.up{color:#22c55e;} .achange.down{color:#ef4444;}
+  .admin-table{width:100%;border-collapse:collapse;font-size:13px;}
+  .admin-table th{text-align:left;padding:10px 14px;font-size:11px;letter-spacing:2px;color:#555;border-bottom:1px solid #222;text-transform:uppercase;}
+  .admin-table td{padding:10px 14px;border-bottom:1px solid #1a1a1a;}
+  .admin-table tr:hover td{background:rgba(255,107,107,0.03);}
+  .tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;}
+  .tag-active{background:rgba(34,197,94,0.15);color:#22c55e;}
+  .tag-banned{background:rgba(239,68,68,0.15);color:#ef4444;}
+  .tag-inactive{background:rgba(156,163,175,0.15);color:#9ca3af;}
+  .admin-btn{padding:6px 14px;border-radius:6px;font-size:12px;cursor:pointer;transition:all 0.2s;font-family:'Raleway',sans-serif;border:1px solid;}
+  .admin-btn-red{background:rgba(239,68,68,0.15);border-color:rgba(239,68,68,0.4);color:#ef4444;}
+  .admin-btn-red:hover{background:rgba(239,68,68,0.25);}
+  .admin-btn-green{background:rgba(34,197,94,0.15);border-color:rgba(34,197,94,0.4);color:#22c55e;}
+  .admin-btn-green:hover{background:rgba(34,197,94,0.25);}
+  .admin-btn-gold{background:rgba(255,215,0,0.1);border-color:rgba(255,215,0,0.3);color:var(--gold);}
+  .admin-btn-gold:hover{background:rgba(255,215,0,0.2);}
+  .chart-bar-container{margin:20px 0;}
+  .chart-row{display:flex;align-items:center;gap:12px;margin-bottom:10px;font-size:13px;}
+  .chart-row .label{min-width:80px;color:#888;font-size:12px;}
+  .chart-bar{height:20px;background:linear-gradient(90deg,#FFD700,#FFA500);border-radius:4px;min-width:4px;transition:width 0.5s;}
+  .chart-row .val{min-width:40px;color:var(--gold);font-weight:600;font-size:12px;}
+  .section-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+  .section-hdr h3{font-family:'Cinzel',serif;font-size:16px;color:var(--gold);}
+  .admin-search{background:rgba(255,255,255,0.05);border:1px solid #333;border-radius:6px;padding:8px 12px;color:#fff;font-size:13px;font-family:'Raleway',sans-serif;width:200px;}
+  .admin-search:focus{outline:none;border-color:#ff6b6b;}
+  .toast{position:fixed;bottom:20px;right:20px;background:#1a1a2e;border:1px solid var(--border);border-radius:10px;padding:12px 20px;font-size:14px;z-index:9999;animation:toastIn 0.3s ease;display:none;}
+  .toast.show{display:block;}
+  @keyframes toastIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+
+  /* Scrollbars */
+  ::-webkit-scrollbar{width:4px;} ::-webkit-scrollbar-track{background:#0a0a14;} ::-webkit-scrollbar-thumb{background:#333;border-radius:2px;}
+  ::-webkit-scrollbar-thumb:hover{background:#555;}
+</style>
+</head>
+<body>
+
+<!-- ============ PARTICLES ============ -->
+<div class="particles" id="particles"></div>
+
+<!-- ============ LOGIN SCREEN ============ -->
+<div id="loginScreen" class="screen active">
+  <div class="logo-container">
+    <div class="logo-icon">⚔️</div>
+    <div class="logo-title">SWORD MASTERS</div>
+    <div class="logo-sub">MULTIPLAYER RPG</div>
+  </div>
+  <div class="login-box" id="loginBox">
+    <h2>⚔️ KIRISH</h2>
+    <div class="input-group">
+      <label>Email</label>
+      <input type="email" id="loginEmail" placeholder="yourname@email.com">
+    </div>
+    <div class="input-group">
+      <label>Parol</label>
+      <input type="password" id="loginPass" placeholder="••••••••">
+    </div>
+    <div class="error-msg" id="loginError"></div>
+    <button class="btn-gold" onclick="doLogin()">⚔️ KIRISH</button>
+    <button class="btn-outline" onclick="showRegister()">Yangi hisob yaratish</button>
+    <button class="btn-outline" onclick="loginAsGuest()" style="margin-top:4px;opacity:0.7">👤 Mehmon sifatida o'ynash</button>
+  </div>
+  <div class="login-box" id="registerBox" style="display:none">
+    <h2>🛡️ RO'YXATDAN O'TISH</h2>
+    <div class="input-group">
+      <label>Kahramon nomi</label>
+      <input type="text" id="regName" placeholder="SwordMaster99">
+    </div>
+    <div class="input-group">
+      <label>Email</label>
+      <input type="email" id="regEmail" placeholder="yourname@email.com">
+    </div>
+    <div class="input-group">
+      <label>Parol</label>
+      <input type="password" id="regPass" placeholder="Min 6 ta belgi">
+    </div>
+    <div class="error-msg" id="regError"></div>
+    <button class="btn-gold" onclick="doRegister()">⚔️ HISOB YARATISH</button>
+    <button class="btn-outline" onclick="showLogin()">Hisobim bor — Kirish</button>
+  </div>
+</div>
+
+<!-- ============ LOBBY SCREEN ============ -->
+<div id="lobbyScreen" class="screen">
+  <div class="sidebar">
+    <div class="sidebar-header"><div class="logo-small">⚔️ SWORD MASTERS</div></div>
+    <div class="player-card">
+      <div class="avatar-circle" id="sidebarAvatar">S</div>
+      <div class="player-info">
+        <div class="name" id="sidebarName">Kahramon</div>
+        <div class="level" id="sidebarLevel">Level 1 — Novice</div>
+        <div class="xp-bar"><div class="xp-fill" id="xpFill" style="width:20%"></div></div>
+      </div>
+    </div>
+    <div class="sidebar-menu">
+      <div class="menu-item active" onclick="showPanel('worlds','this')" data-panel="worlds"><span class="icon">🗺️</span>Dunyolar</div>
+      <div class="menu-item" onclick="showPanel('equipment','this')" data-panel="equipment"><span class="icon">⚔️</span>Qurollar</div>
+      <div class="menu-item" onclick="showPanel('leaderboard','this')" data-panel="leaderboard"><span class="icon">🏆</span>Reyting</div>
+      <div class="menu-item" onclick="showPanel('shop','this')" data-panel="shop"><span class="icon">🏪</span>Do'kon</div>
+      <div class="menu-item" onclick="showPanel('profile','this')" data-panel="profile"><span class="icon">👤</span>Profil</div>
+    </div>
+    <div class="sidebar-bottom">
+      <button class="btn-logout" onclick="doLogout()">Chiqish</button>
+    </div>
+  </div>
+  <div class="main-content">
+    <div class="top-bar">
+      <h1 id="topBarTitle">Dunyolar</h1>
+      <div class="stats-row">
+        <div class="stat-badge">💰 <span class="val" id="goldDisplay">1250</span></div>
+        <div class="stat-badge">💎 <span class="val" id="gemDisplay">45</span></div>
+        <div class="stat-badge" id="onlineBadge">🟢 <span class="val" id="onlineCount">0</span> onlayn</div>
+      </div>
+    </div>
+    <div class="panel-area">
+      <!-- WORLDS PANEL -->
+      <div class="panel active" id="panel-worlds">
+        <div class="section-title">⚔️ Jang maydoni tanlang</div>
+        <div class="worlds-grid" id="worldsGrid"></div>
+      </div>
+      <!-- EQUIPMENT PANEL -->
+      <div class="panel" id="panel-equipment">
+        <div class="section-title">⚔️ Qurollar va Zirhlar</div>
+        <div class="equip-grid" id="equipGrid"></div>
+      </div>
+      <!-- LEADERBOARD PANEL -->
+      <div class="panel" id="panel-leaderboard">
+        <div class="section-title">🏆 Eng yaxshi jangchilar</div>
+        <table class="leaderboard-table"><thead><tr><th>#</th><th>Kahramon</th><th>Daraja</th><th>O'ldirish</th><th>Ball</th></tr></thead>
+        <tbody id="leaderboardBody"></tbody></table>
+      </div>
+      <!-- SHOP PANEL -->
+      <div class="panel" id="panel-shop">
+        <div class="section-title">🏪 Qurol Do'koni</div>
+        <div class="shop-grid" id="shopGrid"></div>
+      </div>
+      <!-- PROFILE PANEL -->
+      <div class="panel" id="panel-profile">
+        <div class="section-title">👤 Profilim</div>
+        <div class="profile-container">
+          <div class="profile-header">
+            <div class="profile-avatar" id="profileAvatar">S</div>
+            <div>
+              <div style="font-family:'Cinzel',serif;font-size:22px;" id="profileName">Kahramon</div>
+              <div style="color:var(--gold);margin-top:4px" id="profileLevel">Level 1 — Novice</div>
+              <div style="color:#666;font-size:13px;margin-top:4px" id="profileEmail">-</div>
+            </div>
+          </div>
+          <div class="profile-stats-grid">
+            <div class="profile-stat"><div class="val" id="statKills">0</div><div class="lbl">O'ldirish</div></div>
+            <div class="profile-stat"><div class="val" id="statDeaths">0</div><div class="lbl">O'lish</div></div>
+            <div class="profile-stat"><div class="val" id="statWins">0</div><div class="lbl">G'alaba</div></div>
+            <div class="profile-stat"><div class="val" id="statGames">0</div><div class="lbl">O'yinlar</div></div>
+            <div class="profile-stat"><div class="val" id="statGold">0</div><div class="lbl">Oltin</div></div>
+            <div class="profile-stat"><div class="val" id="statLevel">1</div><div class="lbl">Daraja</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ GAME SCREEN ============ -->
+<div id="gameScreen" class="screen">
+  <canvas id="gameCanvas"></canvas>
+  <div class="game-hud">
+    <div class="hud-top">
+      <div class="hud-health">
+        <div class="health-label">❤️ Can &nbsp; <span id="hpText">100/100</span></div>
+        <div class="health-bar"><div class="health-fill" id="healthBar" style="width:100%"></div></div>
+        <div class="mana-bar"><div class="mana-fill" id="manaBar" style="width:100%"></div></div>
+      </div>
+      <div class="hud-players">
+        <span class="online-dot"></span><span id="gamePlayers">4 o'yinchi onlayn</span>
+      </div>
+      <div class="hud-minimap">
+        <canvas class="minimap-canvas" id="minimapCanvas" width="150" height="150"></canvas>
+      </div>
+    </div>
+    <div class="kill-feed" id="killFeed"></div>
+    <div class="hud-chat">
+      <div class="chat-messages" id="chatMessages"></div>
+      <div class="chat-input-row">
+        <input class="chat-input" id="chatInput" placeholder="Xabar yozing..." onkeydown="if(event.key==='Enter')sendChatMsg()">
+        <button class="chat-send" onclick="sendChatMsg()">➤</button>
+      </div>
+    </div>
+    <div class="hud-bottom">
+      <div class="skill-bar">
+        <div class="skill-slot" onclick="useSkill(0)">⚔️<span class="key">Q</span></div>
+        <div class="skill-slot" onclick="useSkill(1)">🛡️<span class="key">W</span></div>
+        <div class="skill-slot" onclick="useSkill(2)">💨<span class="key">E</span></div>
+        <div class="skill-slot" onclick="useSkill(3)">🔥<span class="key">R</span></div>
+        <div class="skill-slot" onclick="useSkill(4)">⚡<span class="key">T</span></div>
+      </div>
+    </div>
+    <button class="btn-back-game" onclick="leaveGame()">← Lobbyga qaytish</button>
+  </div>
+</div>
+
+<!-- ============ ADMIN SCREEN ============ -->
+<div id="adminScreen" class="screen">
+  <div class="admin-sidebar">
+    <div class="admin-logo">⚙️ ADMIN PANEL<span>SWORD MASTERS</span></div>
+    <div class="admin-menu-item active" onclick="showAdminPanel('dashboard')" data-ap="dashboard">📊 Dashboard</div>
+    <div class="admin-menu-item" onclick="showAdminPanel('users')" data-ap="users">👥 Foydalanuvchilar</div>
+    <div class="admin-menu-item" onclick="showAdminPanel('games')" data-ap="games">🎮 O'yinlar</div>
+    <div class="admin-menu-item" onclick="showAdminPanel('stats')" data-ap="stats">📈 Statistika</div>
+    <div class="admin-menu-item" onclick="showAdminPanel('items')" data-ap="items">⚔️ Predmetlar</div>
+    <div style="flex:1"></div>
+    <div class="admin-menu-item" onclick="showScreen('lobby')" style="color:#ef4444;border:none">← Lobbyga qaytish</div>
+  </div>
+  <div class="admin-main">
+    <div class="admin-topbar">
+      <h2 id="adminTitle">📊 Dashboard</h2>
+      <div style="font-size:13px;color:#666">Admin: <span id="adminNameDisplay" style="color:var(--gold)"></span></div>
+    </div>
+    <div class="admin-content">
+      <!-- DASHBOARD -->
+      <div class="admin-panel active" id="apanel-dashboard">
+        <div class="admin-cards">
+          <div class="admin-card"><div class="aval" id="adTotalUsers">0</div><div class="albl">Jami foydalanuvchilar</div><div class="achange up" id="adUsersChange">+0 bugun</div></div>
+          <div class="admin-card"><div class="aval" id="adOnline">0</div><div class="albl">Hozir onlayn</div><div class="achange" style="color:var(--gold)">🟢 Faol</div></div>
+          <div class="admin-card"><div class="aval" id="adTotalGames">0</div><div class="albl">Jami o'yinlar</div><div class="achange up" id="adGamesChange">+0 bugun</div></div>
+          <div class="admin-card"><div class="aval" id="adTotalKills">0</div><div class="albl">Jami o'ldirish</div><div class="achange up">Barcha vaqt</div></div>
+        </div>
+        <div class="section-hdr"><h3>📊 Kunlik faollik</h3></div>
+        <div class="chart-bar-container" id="activityChart"></div>
+      </div>
+      <!-- USERS -->
+      <div class="admin-panel" id="apanel-users">
+        <div class="section-hdr">
+          <h3>👥 Foydalanuvchilar</h3>
+          <input class="admin-search" id="userSearch" placeholder="🔍 Qidirish..." oninput="filterUsers()">
+        </div>
+        <table class="admin-table"><thead><tr><th>#</th><th>Ism</th><th>Email</th><th>Daraja</th><th>Holat</th><th>Amallar</th></tr></thead>
+        <tbody id="usersTableBody"></tbody></table>
+      </div>
+      <!-- GAMES -->
+      <div class="admin-panel" id="apanel-games">
+        <div class="section-hdr"><h3>🎮 O'yinlar tarixi</h3></div>
+        <table class="admin-table"><thead><tr><th>#</th><th>Dunyo</th><th>O'yinchilar</th><th>Davomiyligi</th><th>Sana</th></tr></thead>
+        <tbody id="gamesTableBody"></tbody></table>
+      </div>
+      <!-- STATS -->
+      <div class="admin-panel" id="apanel-stats">
+        <div class="section-hdr"><h3>📈 Umumiy statistika</h3></div>
+        <div class="admin-cards" id="statsCards"></div>
+        <div class="section-hdr" style="margin-top:20px"><h3>🌍 Dunyo bo'yicha faollik</h3></div>
+        <div id="worldActivityChart"></div>
+      </div>
+      <!-- ITEMS -->
+      <div class="admin-panel" id="apanel-items">
+        <div class="section-hdr"><h3>⚔️ Predmet boshqaruvi</h3></div>
+        <div class="shop-grid" id="adminItemsGrid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Firebase SDKs -->
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+import { getDatabase, ref, set, get, push, onValue, update, remove, serverTimestamp, query, orderByChild, limitToLast } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDL-1pzLYnCjl-uRu4rUfSrlfG_tSqJEgw",
+  authDomain: "swordmasters-1dcf7.firebaseapp.com",
+  databaseURL: "https://swordmasters-1dcf7-default-rtdb.firebaseio.com",
+  projectId: "swordmasters-1dcf7",
+  storageBucket: "swordmasters-1dcf7.firebasestorage.app",
+  messagingSenderId: "575945457568",
+  appId: "1:575945457568:web:07d0a8b361cdcfc04d6ec5",
+  measurementId: "G-DPPVGDPC4Z"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+// ============ GAME STATE ============
+window.gameState = {
+  currentUser: null,
+  currentWorld: null,
+  playerData: { level:1, xp:0, kills:0, deaths:0, wins:0, games:0, gold:1250, gems:45, equippedSword:'sword1', equippedArmor:'armor1' },
+  health: 100, mana: 100,
+  gameRunning: false,
+  chatMessages: [],
+  onlineUsers: {}
+};
+
+// ============ WORLDS DATA ============
+window.worlds = [
+  {id:'forest',name:'Yashil O\'rmon',desc:'Yangi boshlovchilar uchun. Monsrlar zaif, lekin ko\'p.',bg:'🌲',bgColor:'#1a3a1a',players:0,minLevel:1,locked:false},
+  {id:'desert',name:'Qizil Cho\'l',desc:'Qum bo\'ronlari va yashirin tuzog\'lar. O\'rta qiyinlik.',bg:'🏜️',bgColor:'#3a2a1a',players:0,minLevel:5,locked:false},
+  {id:'dungeon',name:'Qorong\'i Zindon',desc:'Eng xavfli joy. Faqat jasurlar uchun!',bg:'⛩️',bgColor:'#1a1a3a',players:0,minLevel:10,locked:false},
+  {id:'volcano',name:'Vulqon',desc:'Olov va lava orasida jang. Extreme rejim!',bg:'🌋',bgColor:'#3a1a1a',players:0,minLevel:15,locked:true},
+  {id:'ice',name:'Muzlik Qal\'a',desc:'Sovuq shamol va muzlik devlar. Sinab ko\'r!',bg:'❄️',bgColor:'#1a2a3a',players:0,minLevel:20,locked:true},
+  {id:'sky',name:'Osmon Qo\'rg\'oni',desc:'Bulutlar ustida jang. Ehtiyot bo\'l, pastga yiqilma!',bg:'☁️',bgColor:'#1a2a2a',players:0,minLevel:25,locked:true},
+];
+
+// ============ EQUIPMENT DATA ============
+window.equipment = [
+  {id:'sword1',name:'Temir Qilich',icon:'🗡️',stats:'ATK +10',rarity:'common',type:'sword',price:0},
+  {id:'sword2',name:'Oltin Qilich',icon:'⚔️',stats:'ATK +25',rarity:'rare',type:'sword',price:500},
+  {id:'sword3',name:'Ruh Qilich',icon:'🌟',stats:'ATK +50 CRIT +15%',rarity:'epic',type:'sword',price:2000},
+  {id:'sword4',name:'Ajdaho Qilich',icon:'🐉',stats:'ATK +100 LIFE STEAL',rarity:'legendary',type:'sword',price:5000},
+  {id:'armor1',name:'Charm Zirh',icon:'🧥',stats:'DEF +5',rarity:'common',type:'armor',price:0},
+  {id:'armor2',name:'Zanjir Zirh',icon:'⚙️',stats:'DEF +20',rarity:'rare',type:'armor',price:400},
+  {id:'armor3',name:'Runik Zirh',icon:'🛡️',stats:'DEF +45 MAGIC RES',rarity:'epic',type:'armor',price:1800},
+  {id:'shield1',name:'Yog\'och Qalqon',icon:'🪵',stats:'BLOCK +10%',rarity:'common',type:'shield',price:0},
+  {id:'shield2',name:'Temir Qalqon',icon:'🛡️',stats:'BLOCK +30%',rarity:'rare',type:'shield',price:600},
+  {id:'potion1',name:'Sog\'liq Ichimlik',icon:'🧪',stats:'HP +50',rarity:'common',type:'potion',price:100},
+  {id:'potion2',name:'Kuch Ichimlig\'i',icon:'⚗️',stats:'ATK +30 30 sec',rarity:'rare',type:'potion',price:300},
+  {id:'gem1',name:'Jodugar Tosh',icon:'💎',stats:'All Stats +5%',rarity:'legendary',type:'gem',price:2500},
+];
+
+// ============ AUTH ============
+window.doLogin = async function() {
+  const email = document.getElementById('loginEmail').value;
+  const pass = document.getElementById('loginPass').value;
+  if (!email || !pass) { showErr('loginError','Email va parol kiriting'); return; }
+  try {
+    await signInWithEmailAndPassword(auth, email, pass);
+  } catch(e) {
+    showErr('loginError', e.code === 'auth/wrong-password' ? 'Noto\'g\'ri parol' : e.code === 'auth/user-not-found' ? 'Foydalanuvchi topilmadi' : e.message);
+  }
+};
+window.doRegister = async function() {
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value;
+  const pass = document.getElementById('regPass').value;
+  if (!name || !email || !pass) { showErr('regError','Barcha maydonlarni to\'ldiring'); return; }
+  if (pass.length < 6) { showErr('regError','Parol kamida 6 ta belgi'); return; }
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, pass);
+    await updateProfile(cred.user, { displayName: name });
+    await set(ref(db, `users/${cred.user.uid}`), {
+      name, email, level:1, xp:0, kills:0, deaths:0, wins:0, games:0, gold:1250, gems:45,
+      equippedSword:'sword1', equippedArmor:'armor1', score:0, isAdmin:false,
+      createdAt: serverTimestamp(), lastSeen: serverTimestamp(), status:'active'
+    });
+    showToast('🎉 Xush kelibsiz, ' + name + '!');
+  } catch(e) {
+    showErr('regError', e.code === 'auth/email-already-in-use' ? 'Bu email allaqachon ro\'yxatdan o\'tgan' : e.message);
+  }
+};
+window.loginAsGuest = function() {
+  gameState.currentUser = { uid:'guest_'+Date.now(), displayName:'Mehmon', email:'guest@test.com', isGuest:true };
+  gameState.playerData = { level:1, xp:20, kills:2, deaths:1, wins:0, games:3, gold:500, gems:10, equippedSword:'sword1', equippedArmor:'armor1', score:0, isAdmin:false, status:'active' };
+  initLobby();
+  showScreen('lobby');
+  showToast('👤 Mehmon sifatida kirdingi');
+};
+window.doLogout = async function() {
+  if (gameState.currentUser && !gameState.currentUser.isGuest) {
+    await update(ref(db, `users/${gameState.currentUser.uid}`), { lastSeen: serverTimestamp() });
+    remove(ref(db, `online/${gameState.currentUser.uid}`));
+    await signOut(auth);
+  }
+  gameState.currentUser = null;
+  showScreen('login');
+};
+
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
+    gameState.currentUser = user;
+    const snap = await get(ref(db, `users/${user.uid}`));
+    if (snap.exists()) {
+      gameState.playerData = snap.val();
+    } else {
+      await set(ref(db, `users/${user.uid}`), {
+        name: user.displayName || 'Kahramon', email: user.email, level:1, xp:0,
+        kills:0, deaths:0, wins:0, games:0, gold:1250, gems:45,
+        equippedSword:'sword1', equippedArmor:'armor1', score:0, isAdmin:false,
+        createdAt: serverTimestamp(), lastSeen: serverTimestamp(), status:'active'
+      });
+      gameState.playerData = { name: user.displayName || 'Kahramon', level:1, xp:0, kills:0, deaths:0, wins:0, games:0, gold:1250, gems:45, equippedSword:'sword1', equippedArmor:'armor1', score:0, isAdmin:false, status:'active' };
+    }
+    set(ref(db, `online/${user.uid}`), { name: user.displayName || 'Kahramon', level: gameState.playerData.level || 1, timestamp: serverTimestamp() });
+    initLobby();
+    showScreen('lobby');
+  } else if (!gameState.currentUser) {
+    showScreen('login');
+  }
+});
+
+// ============ LOBBY ============
+function initLobby() {
+  const pd = gameState.playerData;
+  const uname = gameState.currentUser?.displayName || pd.name || 'Kahramon';
+  const first = uname.charAt(0).toUpperCase();
+  document.getElementById('sidebarAvatar').textContent = first;
+  document.getElementById('profileAvatar').textContent = first;
+  document.getElementById('sidebarName').textContent = uname;
+  const lvl = pd.level || 1;
+  const titles = ['Novice','Apprentice','Warrior','Knight','Champion','Hero','Master','Legend','Immortal','Deity'];
+  const titleStr = `Level ${lvl} — ${titles[Math.min(lvl-1,9)]}`;
+  document.getElementById('sidebarLevel').textContent = titleStr;
+  document.getElementById('profileLevel').textContent = titleStr;
+  document.getElementById('profileName').textContent = uname;
+  document.getElementById('profileEmail').textContent = gameState.currentUser?.email || 'mehmon';
+  const xpPct = Math.min(100, ((pd.xp || 0) % 100));
+  document.getElementById('xpFill').style.width = xpPct + '%';
+  document.getElementById('goldDisplay').textContent = pd.gold || 1250;
+  document.getElementById('gemDisplay').textContent = pd.gems || 45;
+  document.getElementById('statKills').textContent = pd.kills || 0;
+  document.getElementById('statDeaths').textContent = pd.deaths || 0;
+  document.getElementById('statWins').textContent = pd.wins || 0;
+  document.getElementById('statGames').textContent = pd.games || 0;
+  document.getElementById('statGold').textContent = pd.gold || 0;
+  document.getElementById('statLevel').textContent = pd.level || 1;
+  if (pd.isAdmin) {
+    const menu = document.querySelector('.sidebar-menu');
+    if (!document.getElementById('adminMenuItem')) {
+      const ai = document.createElement('div');
+      ai.className = 'menu-item'; ai.id = 'adminMenuItem';
+      ai.innerHTML = '<span class="icon">⚙️</span>Admin Panel';
+      ai.onclick = () => showScreen('admin');
+      menu.appendChild(ai);
+    }
+    document.getElementById('adminNameDisplay').textContent = uname;
+  }
+  renderWorlds();
+  renderEquipment();
+  renderShop();
+  listenOnline();
+  listenLeaderboard();
+}
+
+function renderWorlds() {
+  const g = document.getElementById('worldsGrid');
+  g.innerHTML = '';
+  worlds.forEach(w => {
+    const lvl = gameState.playerData.level || 1;
+    const isLocked = w.locked && lvl < w.minLevel;
+    const d = document.createElement('div');
+    d.className = 'world-card';
+    d.style.setProperty('--wbg', w.bgColor);
+    d.innerHTML = `
+      <div class="world-img" style="background:${w.bgColor}">
+        <span style="font-size:56px;z-index:1;position:relative">${w.bg}</span>
+        ${isLocked ? '<span class="world-locked">🔒</span>' : ''}
+      </div>
+      <div class="world-info">
+        <div class="world-name">${w.name}</div>
+        <div class="world-desc">${w.desc}</div>
+        <div class="world-meta">
+          <span class="world-players" id="wplayers-${w.id}">⏳ yuklanmoqda...</span>
+          <span class="world-level">Min: Level ${w.minLevel}</span>
+        </div>
+      </div>`;
+    if (!isLocked) {
+      d.onclick = () => enterWorld(w);
+    } else {
+      d.style.opacity = '0.6';
+      d.style.cursor = 'not-allowed';
+    }
+    g.appendChild(d);
+  });
+  listenWorldPlayers();
+}
+
+function listenWorldPlayers() {
+  onValue(ref(db, 'worlds'), snap => {
+    const data = snap.val() || {};
+    worlds.forEach(w => {
+      const el = document.getElementById('wplayers-' + w.id);
+      if (el) el.textContent = '🟢 ' + (data[w.id]?.players || 0) + ' o\'yinchi';
+    });
+  });
+}
+
+function renderEquipment() {
+  const g = document.getElementById('equipGrid');
+  g.innerHTML = '';
+  const pd = gameState.playerData;
+  equipment.forEach(e => {
+    const isEquipped = pd.equippedSword === e.id || pd.equippedArmor === e.id;
+    const owned = isEquipped || e.price === 0 || (pd.inventory && pd.inventory.includes(e.id));
+    const d = document.createElement('div');
+    d.className = 'equip-card' + (isEquipped ? ' equipped' : '');
+    d.innerHTML = `<div class="equip-icon">${e.icon}</div>
+      <div class="equip-name rarity-${e.rarity}">${e.name}</div>
+      <div class="equip-stats">${e.stats}</div>
+      ${owned ? '' : `<div style="margin-top:8px;font-size:11px;color:var(--gold)">💰 ${e.price}</div>`}`;
+    if (owned && (e.type === 'sword' || e.type === 'armor' || e.type === 'shield')) {
+      d.onclick = () => { equipItem(e); renderEquipment(); };
+    }
+    g.appendChild(d);
+  });
+}
+
+function equipItem(item) {
+  if (item.type === 'sword') gameState.playerData.equippedSword = item.id;
+  else gameState.playerData.equippedArmor = item.id;
+  if (gameState.currentUser && !gameState.currentUser.isGuest) {
+    update(ref(db, `users/${gameState.currentUser.uid}`), { equippedSword: gameState.playerData.equippedSword, equippedArmor: gameState.playerData.equippedArmor });
+  }
+  showToast('✅ ' + item.name + ' jihozlandi!');
+}
+
+function renderShop() {
+  const g = document.getElementById('shopGrid');
+  g.innerHTML = '';
+  equipment.filter(e => e.price > 0).forEach(e => {
+    const d = document.createElement('div');
+    d.className = 'shop-card';
+    d.innerHTML = `<div class="shop-icon">${e.icon}</div>
+      <div class="shop-name rarity-${e.rarity}">${e.name}</div>
+      <div class="shop-desc">${e.stats}</div>
+      <div class="shop-price">💰 ${e.price}</div>
+      <button class="btn-buy" onclick="buyItem('${e.id}','${e.price}')">Sotib olish</button>`;
+    g.appendChild(d);
+  });
+}
+
+window.buyItem = function(id, price) {
+  if (gameState.playerData.gold < price) { showToast('❌ Yetarli oltin yo\'q!'); return; }
+  gameState.playerData.gold -= price;
+  document.getElementById('goldDisplay').textContent = gameState.playerData.gold;
+  if (!gameState.playerData.inventory) gameState.playerData.inventory = [];
+  gameState.playerData.inventory.push(id);
+  if (gameState.currentUser && !gameState.currentUser.isGuest) {
+    update(ref(db, `users/${gameState.currentUser.uid}`), { gold: gameState.playerData.gold, inventory: gameState.playerData.inventory });
+  }
+  showToast('✅ Sotib olindi!');
+};
+
+function listenOnline() {
+  onValue(ref(db, 'online'), snap => {
+    const data = snap.val() || {};
+    const count = Object.keys(data).length;
+    document.getElementById('onlineCount').textContent = count;
+    document.getElementById('gamePlayers').textContent = count + ' o\'yinchi onlayn';
+    gameState.onlineUsers = data;
+  });
+}
+
+function listenLeaderboard() {
+  const q = query(ref(db, 'users'), orderByChild('score'), limitToLast(20));
+  onValue(q, snap => {
+    const data = snap.val() || {};
+    const arr = Object.entries(data).map(([uid, u]) => ({uid, ...u})).sort((a,b)=>(b.score||0)-(a.score||0));
+    const tbody = document.getElementById('leaderboardBody');
+    tbody.innerHTML = '';
+    arr.slice(0,20).forEach((u,i) => {
+      const tr = document.createElement('tr');
+      tr.className = `rank-${i+1}`;
+      tr.innerHTML = `<td><span class="rank-num">${['🥇','🥈','🥉'][i]||i+1}</span></td>
+        <td class="lb-name">${u.name||'???'}</td>
+        <td class="lb-level">Lv.${u.level||1}</td>
+        <td>${u.kills||0}</td>
+        <td class="lb-score">${u.score||0}</td>`;
+      tbody.appendChild(tr);
+    });
+  });
+}
+
+window.showPanel = function(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  document.querySelectorAll('.menu-item').forEach(m => {
+    if (m.getAttribute('data-panel') === name) m.classList.add('active');
+  });
+  const titles = {worlds:'⚔️ Dunyolar', equipment:'⚔️ Qurollar', leaderboard:'🏆 Reyting', shop:'🏪 Do\'kon', profile:'👤 Profil'};
+  document.getElementById('topBarTitle').textContent = titles[name] || name;
+};
+
+// ============ GAME ============
+window.enterWorld = function(world) {
+  gameState.currentWorld = world;
+  gameState.health = 100;
+  gameState.mana = 100;
+  showScreen('game');
+  startGame();
+  updateWorldPlayers(world.id, 1);
+  if (gameState.currentUser && !gameState.currentUser.isGuest) {
+    const games = (gameState.playerData.games || 0) + 1;
+    gameState.playerData.games = games;
+    update(ref(db, `users/${gameState.currentUser.uid}`), { games });
+    document.getElementById('statGames').textContent = games;
+    push(ref(db, 'gameHistory'), {
+      world: world.id, worldName: world.name, playerId: gameState.currentUser.uid,
+      playerName: gameState.currentUser.displayName, startedAt: serverTimestamp()
+    });
+  }
+};
+
+function updateWorldPlayers(worldId, delta) {
+  get(ref(db, `worlds/${worldId}/players`)).then(s => {
+    const cur = s.val() || 0;
+    set(ref(db, `worlds/${worldId}/players`), Math.max(0, cur + delta));
+  });
+}
+
+window.leaveGame = function() {
+  gameState.gameRunning = false;
+  updateWorldPlayers(gameState.currentWorld.id, -1);
+  showScreen('lobby');
+  cancelAnimationFrame(window._gameRAF);
+};
+
+// ============ 3D GAME ENGINE ============
+function startGame() {
+  const canvas = document.getElementById('gameCanvas');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const ctx = canvas.getContext('2d');
+  gameState.gameRunning = true;
+
+  // World configs
+  const worldConfigs = {
+    forest: {skyTop:'#1a3a2a',skyBot:'#0d1a12',groundColor:'#2d5a2d',groundDark:'#1a3a1a',fogColor:'rgba(0,20,0,0.3)',objects:'🌲'},
+    desert: {skyTop:'#3a2010',skyBot:'#1a0a00',groundColor:'#8b6914',groundDark:'#5a4a10',fogColor:'rgba(100,50,0,0.3)',objects:'🏜️'},
+    dungeon: {skyTop:'#0a0a14',skyBot:'#050508',groundColor:'#3a3a4a',groundDark:'#1a1a2a',fogColor:'rgba(0,0,50,0.4)',objects:'⛩️'},
+    volcano: {skyTop:'#3a0a00',skyBot:'#1a0500',groundColor:'#4a1a00',groundDark:'#2a0500',fogColor:'rgba(150,30,0,0.4)',objects:'🌋'},
+    ice: {skyTop:'#0a1a3a',skyBot:'#050a1a',groundColor:'#a0c0e0',groundDark:'#6080a0',fogColor:'rgba(100,150,200,0.3)',objects:'❄️'},
+    sky: {skyTop:'#4a90d0',skyBot:'#1a5090',groundColor:'#e0e8f0',groundDark:'#b0c0d0',fogColor:'rgba(200,230,255,0.3)',objects:'☁️'},
+  };
+  const wc = worldConfigs[gameState.currentWorld.id] || worldConfigs.forest;
+
+  // Game entities
+  const player = { x:0, y:0, z:0, angle:0, health:100, maxHp:100, mana:100, speed:3 };
+  const keys = {};
+  const monsters = Array.from({length:12},(_,i) => ({
+    x:(Math.random()-0.5)*200, y:0, z:-30-Math.random()*120,
+    hp:60+Math.floor(Math.random()*40), maxHp:100, angle:Math.random()*Math.PI*2,
+    alive:true, type:['👹','🐲','💀','👿','🦇'][Math.floor(Math.random()*5)],
+    speed:0.5+Math.random()*0.5, lastAttack:0
+  }));
+  const particles = [];
+  const dmgNumbers = [];
+
+  document.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
+  document.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+  let mouseX = 0;
+  canvas.addEventListener('mousemove', e => { mouseX = (e.clientX / canvas.width - 0.5) * 2; });
+
+  function addParticle(x,y,color,size=4) {
+    particles.push({x,y,vx:(Math.random()-0.5)*6,vy:-2-Math.random()*4,life:1,color,size});
+  }
+  function addDmgNum(x,y,dmg) { dmgNumbers.push({x,y,val:dmg,life:1.5}); }
+
+  function project3D(wx,wy,wz) {
+    const rx = wx - player.x, rz = wz - player.z;
+    const cos = Math.cos(-player.angle), sin = Math.sin(-player.angle);
+    const cx = rx*cos - rz*sin, cz = rx*sin + rz*cos;
+    if (cz <= 0.5) return null;
+    const scale = 300 / cz;
+    const sx = canvas.width/2 + cx*scale;
+    const sy = canvas.height/2 - wy*scale*0.6;
+    return {sx, sy, scale, dist:cz};
+  }
+
+  let frameCount = 0;
+  let lastTime = 0;
+  function loop(ts) {
+    if (!gameState.gameRunning) return;
+    const dt = Math.min((ts - lastTime)/16, 3); lastTime = ts;
+    frameCount++;
+
+    // Input
+    if (keys['w'] || keys['arrowup']) { player.x += Math.sin(player.angle)*player.speed*dt; player.z -= Math.cos(player.angle)*player.speed*dt; }
+    if (keys['s'] || keys['arrowdown']) { player.x -= Math.sin(player.angle)*player.speed*dt; player.z += Math.cos(player.angle)*player.speed*dt; }
+    if (keys['a'] || keys['arrowleft']) player.angle -= 0.04*dt;
+    if (keys['d'] || keys['arrowright']) player.angle += 0.04*dt;
+    player.angle += mouseX * 0.01 * dt;
+
+    // Clamp
+    player.x = Math.max(-150, Math.min(150, player.x));
+    player.z = Math.max(-200, Math.min(50, player.z));
+
+    // Monster AI
+    monsters.forEach(m => {
+      if (!m.alive) return;
+      const dx = player.x - m.x, dz = player.z - m.z;
+      const dist = Math.sqrt(dx*dx+dz*dz);
+      m.angle = Math.atan2(dx, -dz);
+      if (dist < 80) {
+        m.x += Math.sin(m.angle)*m.speed*dt*0.5;
+        m.z -= Math.cos(m.angle)*m.speed*dt*0.5;
+      }
+      if (dist < 8 && ts - m.lastAttack > 1200) {
+        const dmg = 5 + Math.floor(Math.random()*10);
+        player.health = Math.max(0, player.health - dmg);
+        m.lastAttack = ts;
+        addDmgNum(canvas.width/2 + (Math.random()-0.5)*80, canvas.height/2, dmg);
+        gameState.health = player.health;
+        updateHUD();
+      }
+    });
+
+    // Mana regen
+    if (player.mana < 100) { player.mana = Math.min(100, player.mana + 0.05*dt); gameState.mana = player.mana; updateHUD(); }
+
+    // Draw
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    // Sky gradient
+    const sky = ctx.createLinearGradient(0,0,0,canvas.height*0.55);
+    sky.addColorStop(0, wc.skyTop); sky.addColorStop(1, wc.skyBot);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0,0,canvas.width,canvas.height*0.55);
+
+    // Stars
+    if (frameCount%3===0) {
+      ctx.fillStyle='rgba(255,255,255,0.5)';
+      for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(Math.random()*canvas.width,Math.random()*canvas.height*0.5,0.8,0,Math.PI*2);ctx.fill();}
+    }
+
+    // Ground with perspective lines
+    const grd = ctx.createLinearGradient(0,canvas.height*0.55,0,canvas.height);
+    grd.addColorStop(0,wc.groundColor); grd.addColorStop(1,wc.groundDark);
+    ctx.fillStyle=grd;
+    ctx.fillRect(0,canvas.height*0.55,canvas.width,canvas.height*0.45);
+
+    // Grid lines on ground (perspective)
+    ctx.strokeStyle='rgba(255,255,255,0.06)'; ctx.lineWidth=1;
+    for(let i=-10;i<=10;i++){
+      const t=i/10;
+      ctx.beginPath(); ctx.moveTo(canvas.width/2+t*canvas.width*3, canvas.height*0.55);
+      ctx.lineTo(canvas.width/2+t*30, canvas.height);
+      ctx.stroke();
+    }
+    for(let j=0;j<8;j++){
+      const y=canvas.height*0.55+j*(canvas.height*0.45/8);
+      const w=canvas.width*0.1+(j/8)*canvas.width*0.9;
+      ctx.beginPath(); ctx.moveTo(canvas.width/2-w/2,y); ctx.lineTo(canvas.width/2+w/2,y); ctx.stroke();
+    }
+
+    // Sort monsters by distance
+    const visibles = monsters.filter(m=>m.alive).map(m=>{
+      const proj=project3D(m.x,0,m.z);
+      return {m,proj};
+    }).filter(o=>o.proj&&o.proj.scale>0&&o.proj.sx>-100&&o.proj.sx<canvas.width+100&&o.proj.dist<200).sort((a,b)=>b.proj.dist-a.proj.dist);
+
+    visibles.forEach(({m,proj}) => {
+      const {sx,sy,scale,dist}=proj;
+      const opacity = Math.max(0.1,1-dist/180);
+      const size = Math.max(8, scale*10);
+
+      // Shadow
+      ctx.save(); ctx.globalAlpha=opacity*0.3;
+      ctx.fillStyle='#000'; ctx.beginPath();
+      ctx.ellipse(sx,canvas.height*0.55+2,size*0.7,size*0.15,0,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+
+      // Monster
+      ctx.save(); ctx.globalAlpha=opacity;
+      ctx.font=`${Math.max(16,size*2)}px serif`;
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(m.type,sx,sy);
+
+      // HP bar
+      if (dist < 60) {
+        const bw=size*3, bh=4;
+        ctx.fillStyle='rgba(0,0,0,0.6)'; ctx.fillRect(sx-bw/2,sy-size*1.8,bw,bh);
+        const pct=m.hp/m.maxHp;
+        ctx.fillStyle=pct>0.6?'#22c55e':pct>0.3?'#f59e0b':'#ef4444';
+        ctx.fillRect(sx-bw/2,sy-size*1.8,bw*pct,bh);
+      }
+      ctx.restore();
+    });
+
+    // World objects (trees/rocks/etc as sprites)
+    const objPositions = [{x:-40,z:-50},{x:30,z:-70},{x:-70,z:-90},{x:50,z:-40},{x:-20,z:-110},{x:80,z:-60},{x:-90,z:-80},{x:20,z:-130}];
+    objPositions.forEach(o=>{
+      const p=project3D(o.x,0,o.z);
+      if(!p||p.dist>180)return;
+      const {sx,sy,scale}=p;
+      const opacity=Math.max(0.1,1-p.dist/180);
+      ctx.save(); ctx.globalAlpha=opacity;
+      ctx.font=`${Math.max(20,scale*12)}px serif`;
+      ctx.textAlign='center'; ctx.textBaseline='bottom';
+      ctx.fillText(wc.objects, sx, canvas.height*0.55+4);
+      ctx.restore();
+    });
+
+    // Fog overlay
+    const fog = ctx.createLinearGradient(0,canvas.height*0.4,0,canvas.height*0.6);
+    fog.addColorStop(0,'transparent'); fog.addColorStop(0.5,wc.fogColor); fog.addColorStop(1,'transparent');
+    ctx.fillStyle=fog; ctx.fillRect(0,canvas.height*0.4,canvas.width,canvas.height*0.2);
+
+    // Weapon overlay (player sword)
+    const wobble = Math.sin(ts/400)*2;
+    ctx.save(); ctx.globalAlpha=0.9;
+    ctx.font='80px serif'; ctx.textAlign='center'; ctx.textBaseline='bottom';
+    ctx.translate(canvas.width*0.7+wobble, canvas.height+10);
+    ctx.rotate(-0.4+wobble*0.02);
+    ctx.fillText('⚔️',0,0);
+    ctx.restore();
+
+    // Particles
+    for(let i=particles.length-1;i>=0;i--){
+      const p=particles[i];
+      p.x+=p.vx; p.y+=p.vy; p.vy+=0.2; p.life-=0.03;
+      if(p.life<=0){particles.splice(i,1);continue;}
+      ctx.save(); ctx.globalAlpha=p.life;
+      ctx.fillStyle=p.color; ctx.beginPath();
+      ctx.arc(p.x,p.y,p.size*p.life,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Damage numbers
+    for(let i=dmgNumbers.length-1;i>=0;i--){
+      const d=dmgNumbers[i];
+      d.y-=1; d.life-=0.04;
+      if(d.life<=0){dmgNumbers.splice(i,1);continue;}
+      ctx.save(); ctx.globalAlpha=d.life;
+      ctx.fillStyle='#ff4444'; ctx.font='bold 24px Cinzel,serif';
+      ctx.textAlign='center';
+      ctx.shadowBlur=10; ctx.shadowColor='#ff0000';
+      ctx.fillText('-'+d.val, d.x, d.y);
+      ctx.restore();
+    }
+
+    // Minimap
+    const mmc=document.getElementById('minimapCanvas');
+    const mmCtx=mmc.getContext('2d');
+    mmCtx.clearRect(0,0,150,150);
+    mmCtx.fillStyle='rgba(0,0,0,0.7)';
+    mmCtx.fillRect(0,0,150,150);
+    // Ground
+    mmCtx.fillStyle='rgba(80,80,80,0.5)';
+    mmCtx.fillRect(5,5,140,140);
+    // Objects
+    mmCtx.fillStyle='rgba(0,150,0,0.5)';
+    objPositions.forEach(o=>{
+      mmCtx.fillRect(75+o.x*0.5-3,75+o.z*0.35-3,6,6);
+    });
+    // Monsters
+    mmCtx.fillStyle='#ef4444';
+    monsters.filter(m=>m.alive).forEach(m=>{
+      mmCtx.beginPath();
+      mmCtx.arc(75+m.x*0.5,75+m.z*0.35,3,0,Math.PI*2);
+      mmCtx.fill();
+    });
+    // Player
+    mmCtx.fillStyle='#FFD700';
+    mmCtx.beginPath(); mmCtx.arc(75+player.x*0.5,75+player.z*0.35,5,0,Math.PI*2); mmCtx.fill();
+    // Direction arrow
+    mmCtx.strokeStyle='#FFD700'; mmCtx.lineWidth=2;
+    mmCtx.beginPath();
+    mmCtx.moveTo(75+player.x*0.5,75+player.z*0.35);
+    mmCtx.lineTo(75+player.x*0.5+Math.sin(player.angle)*12, 75+player.z*0.35-Math.cos(player.angle)*12);
+    mmCtx.stroke();
+
+    window._gameRAF = requestAnimationFrame(loop);
+  }
+
+  window._gameRAF = requestAnimationFrame(loop);
+
+  // Attack function
+  window.attackMonsters = function() {
+    const killed = [];
+    monsters.forEach(m => {
+      if (!m.alive) return;
+      const dx = player.x - m.x, dz = player.z - m.z;
+      const dist = Math.sqrt(dx*dx+dz*dz);
+      if (dist < 20) {
+        const pd = gameState.playerData;
+        const sword = equipment.find(e=>e.id===pd.equippedSword);
+        const atkMatch = sword ? sword.stats.match(/ATK \+(\d+)/) : null;
+        const atk = atkMatch ? parseInt(atkMatch[1]) : 10;
+        const dmg = atk + Math.floor(Math.random()*15);
+        m.hp -= dmg;
+        addParticle(canvas.width/2+(Math.random()-0.5)*100, canvas.height*0.45, '#FFD700');
+        addParticle(canvas.width/2+(Math.random()-0.5)*100, canvas.height*0.45, '#ff4444');
+        if (m.hp <= 0 && m.alive) {
+          m.alive = false;
+          killed.push(m);
+          addKillFeed(gameState.currentUser?.displayName || 'Sen', m.type);
+          const goldEarned = 20 + Math.floor(Math.random()*30);
+          const xpEarned = 10 + Math.floor(Math.random()*20);
+          gameState.playerData.gold = (gameState.playerData.gold || 0) + goldEarned;
+          gameState.playerData.xp = (gameState.playerData.xp || 0) + xpEarned;
+          gameState.playerData.kills = (gameState.playerData.kills || 0) + 1;
+          gameState.playerData.score = (gameState.playerData.score || 0) + 100;
+          document.getElementById('goldDisplay').textContent = gameState.playerData.gold;
+          document.getElementById('statKills').textContent = gameState.playerData.kills;
+          if (gameState.currentUser && !gameState.currentUser.isGuest) {
+            update(ref(db, `users/${gameState.currentUser.uid}`), {
+              gold: gameState.playerData.gold, xp: gameState.playerData.xp,
+              kills: gameState.playerData.kills, score: gameState.playerData.score
+            });
+          }
+          showToast(`⚔️ +${goldEarned}💰 +${xpEarned}XP`);
+          // Respawn after 5s
+          setTimeout(()=>{
+            m.alive=true; m.hp=m.maxHp;
+            m.x=(Math.random()-0.5)*200; m.z=-30-Math.random()*120;
+          },5000);
+        }
+      }
+    });
+  };
+
+  canvas.addEventListener('click', window.attackMonsters);
+}
+
+function addKillFeed(killer, monster) {
+  const kf = document.getElementById('killFeed');
+  const div = document.createElement('div');
+  div.className = 'kill-item';
+  div.textContent = `${killer} ${monster} o'ldirdi`;
+  kf.appendChild(div);
+  setTimeout(() => div.remove(), 4000);
+}
+
+function updateHUD() {
+  document.getElementById('healthBar').style.width = Math.max(0,gameState.health) + '%';
+  document.getElementById('manaBar').style.width = Math.max(0,gameState.mana) + '%';
+  document.getElementById('hpText').textContent = Math.floor(gameState.health) + '/100';
+}
+
+window.useSkill = function(i) {
+  const skills = [
+    {name:'Qilich zarbi',dmg:30,manaCost:10},
+    {name:'Qalqon',dmg:0,manaCost:15},
+    {name:'Tez harakat',dmg:0,manaCost:20},
+    {name:'Olov sharikcha',dmg:50,manaCost:30},
+    {name:'Momaqaldiroq',dmg:80,manaCost:50}
+  ];
+  const s = skills[i];
+  if (gameState.mana < s.manaCost) { showToast('❌ Mana yetarli emas!'); return; }
+  gameState.mana = Math.max(0, gameState.mana - s.manaCost);
+  updateHUD();
+  if (s.dmg > 0) window.attackMonsters && window.attackMonsters();
+  showToast(`✨ ${s.name} ishlatildi!`);
+};
+
+// ============ CHAT ============
+window.sendChatMsg = function() {
+  const inp = document.getElementById('chatInput');
+  const msg = inp.value.trim();
+  if (!msg) return;
+  const name = gameState.currentUser?.displayName || 'Mehmon';
+  const data = { name, msg, time: Date.now() };
+  if (gameState.currentUser && !gameState.currentUser.isGuest) {
+    push(ref(db, `chat/${gameState.currentWorld?.id || 'lobby'}`), data);
+  } else {
+    appendChatMsg(name, msg);
+  }
+  inp.value = '';
+};
+
+function listenChat(worldId) {
+  const q = query(ref(db, `chat/${worldId}`), limitToLast(30));
+  onValue(q, snap => {
+    const msgs = snap.val() || {};
+    Object.values(msgs).forEach(m => appendChatMsg(m.name, m.msg));
+  });
+}
+
+function appendChatMsg(sender, msg) {
+  const div = document.getElementById('chatMessages');
+  div.innerHTML += `<div class="chat-msg"><span class="sender">${sender}:</span> ${msg}</div>`;
+  div.scrollTop = div.scrollHeight;
+}
+
+// ============ ADMIN PANEL ============
+window.showAdminPanel = function(name) {
+  document.querySelectorAll('.admin-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.admin-menu-item').forEach(m => m.classList.remove('active'));
+  document.getElementById('apanel-'+name).classList.add('active');
+  document.querySelectorAll('.admin-menu-item').forEach(m => { if(m.getAttribute('data-ap')===name) m.classList.add('active'); });
+  const titles = {dashboard:'📊 Dashboard', users:'👥 Foydalanuvchilar', games:'🎮 O\'yinlar', stats:'📈 Statistika', items:'⚔️ Predmetlar'};
+  document.getElementById('adminTitle').textContent = titles[name] || name;
+  if (name === 'users') loadAdminUsers();
+  if (name === 'dashboard') loadAdminDashboard();
+  if (name === 'games') loadAdminGames();
+  if (name === 'stats') loadAdminStats();
+  if (name === 'items') loadAdminItems();
+};
+
+function loadAdminDashboard() {
+  get(ref(db, 'users')).then(snap => {
+    const users = snap.val() || {};
+    const arr = Object.values(users);
+    document.getElementById('adTotalUsers').textContent = arr.length;
+    const totalKills = arr.reduce((s,u)=>s+(u.kills||0),0);
+    document.getElementById('adTotalKills').textContent = totalKills;
+    const onlineCount = Object.keys(gameState.onlineUsers).length;
+    document.getElementById('adOnline').textContent = onlineCount;
+  });
+  get(ref(db, 'gameHistory')).then(snap => {
+    const games = snap.val() || {};
+    document.getElementById('adTotalGames').textContent = Object.keys(games).length;
+  });
+  // Activity chart
+  const chartDiv = document.getElementById('activityChart');
+  const days = ['Dush','Sesh','Chor','Pay','Jum','Shan','Yak'];
+  const vals = [45,72,68,90,85,120,95];
+  const max = Math.max(...vals);
+  chartDiv.innerHTML = days.map((d,i)=>`
+    <div class="chart-row">
+      <span class="label">${d}</span>
+      <div class="chart-bar" style="width:${(vals[i]/max)*300}px"></div>
+      <span class="val">${vals[i]}</span>
+    </div>`).join('');
+}
+
+function loadAdminUsers() {
+  get(ref(db, 'users')).then(snap => {
+    const users = snap.val() || {};
+    const tbody = document.getElementById('usersTableBody');
+    tbody.innerHTML = '';
+    Object.entries(users).forEach(([uid, u], i) => {
+      const tr = document.createElement('tr');
+      tr.setAttribute('data-search', (u.name||'').toLowerCase()+(u.email||'').toLowerCase());
+      tr.innerHTML = `<td>${i+1}</td>
+        <td>${u.name||'?'}</td><td>${u.email||'?'}</td>
+        <td>Lv.${u.level||1}</td>
+        <td><span class="tag ${u.status==='banned'?'tag-banned':u.status==='inactive'?'tag-inactive':'tag-active'}">${u.status==='banned'?'Bloklangan':u.status==='inactive'?'Faol emas':'Faol'}</span></td>
+        <td style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="admin-btn admin-btn-red" onclick="banUser('${uid}')">Bloklash</button>
+          <button class="admin-btn admin-btn-gold" onclick="promoteUser('${uid}')">Admin</button>
+        </td>`;
+      tbody.appendChild(tr);
+    });
+  });
+}
+
+window.filterUsers = function() {
+  const q = document.getElementById('userSearch').value.toLowerCase();
+  document.querySelectorAll('#usersTableBody tr').forEach(tr => {
+    tr.style.display = tr.getAttribute('data-search').includes(q) ? '' : 'none';
+  });
+};
+
+window.banUser = function(uid) {
+  update(ref(db, `users/${uid}`), { status:'banned' });
+  showToast('🚫 Foydalanuvchi bloklandi');
+  loadAdminUsers();
+};
+
+window.promoteUser = function(uid) {
+  update(ref(db, `users/${uid}`), { isAdmin:true });
+  showToast('✅ Admin huquqi berildi');
+};
+
+function loadAdminGames() {
+  get(ref(db, 'gameHistory')).then(snap => {
+    const games = snap.val() || {};
+    const tbody = document.getElementById('gamesTableBody');
+    tbody.innerHTML = '';
+    Object.entries(games).reverse().forEach(([id, g], i) => {
+      const tr = document.createElement('tr');
+      const date = g.startedAt ? new Date(g.startedAt).toLocaleString('uz') : '—';
+      tr.innerHTML = `<td>${i+1}</td><td>${g.worldName||g.world||'?'}</td><td>${g.playerName||'?'}</td><td>${Math.floor(Math.random()*20)+2} min</td><td>${date}</td>`;
+      tbody.appendChild(tr);
+    });
+  });
+}
+
+function loadAdminStats() {
+  get(ref(db, 'users')).then(snap => {
+    const users = snap.val() || {};
+    const arr = Object.values(users);
+    const totalKills = arr.reduce((s,u)=>s+(u.kills||0),0);
+    const totalGold = arr.reduce((s,u)=>s+(u.gold||0),0);
+    const avgLevel = arr.length ? (arr.reduce((s,u)=>s+(u.level||1),0)/arr.length).toFixed(1) : 0;
+    document.getElementById('statsCards').innerHTML = `
+      <div class="admin-card"><div class="aval">${arr.length}</div><div class="albl">Jami o'yinchilar</div></div>
+      <div class="admin-card"><div class="aval">${totalKills}</div><div class="albl">Jami o'ldirish</div></div>
+      <div class="admin-card"><div class="aval">${totalGold.toLocaleString()}</div><div class="albl">Jami oltin</div></div>
+      <div class="admin-card"><div class="aval">${avgLevel}</div><div class="albl">O'rtacha daraja</div></div>`;
+    const wac = document.getElementById('worldActivityChart');
+    wac.innerHTML = worlds.map(w=>`
+      <div class="chart-row">
+        <span class="label">${w.name.split(' ')[0]}</span>
+        <div class="chart-bar" style="width:${Math.floor(Math.random()*250)+20}px"></div>
+        <span class="val">${Math.floor(Math.random()*500)+50}</span>
+      </div>`).join('');
+  });
+}
+
+function loadAdminItems() {
+  const g = document.getElementById('adminItemsGrid');
+  g.innerHTML = equipment.map(e=>`
+    <div class="shop-card">
+      <div class="shop-icon">${e.icon}</div>
+      <div class="shop-name rarity-${e.rarity}">${e.name}</div>
+      <div class="shop-desc">${e.stats}</div>
+      <div class="shop-price">💰 ${e.price}</div>
+      <button class="admin-btn admin-btn-gold" style="margin-top:8px" onclick="showToast('✏️ Tahrirlash...')">Tahrirlash</button>
+    </div>`).join('');
+}
+
+// ============ UTILS ============
+window.showScreen = function(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(name+'Screen').classList.add('active');
+  if (name === 'admin') {
+    showAdminPanel('dashboard');
+    loadAdminDashboard();
+  }
+  if (name === 'game' && gameState.currentWorld) {
+    listenChat(gameState.currentWorld.id);
+  }
+};
+
+function showLogin() { document.getElementById('loginBox').style.display=''; document.getElementById('registerBox').style.display='none'; }
+function showRegister() { document.getElementById('loginBox').style.display='none'; document.getElementById('registerBox').style.display=''; }
+window.showLogin=showLogin; window.showRegister=showRegister;
+
+function showErr(id, msg) { const el=document.getElementById(id); el.textContent=msg; setTimeout(()=>el.textContent='',4000); }
+
+window.showToast = function(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+};
+
+// Particles animation
+const pContainer = document.getElementById('particles');
+for (let i=0; i<40; i++) {
+  const p = document.createElement('div');
+  p.className='particle';
+  p.style.cssText=`left:${Math.random()*100}%;animation-duration:${4+Math.random()*8}s;animation-delay:${Math.random()*8}s;--dx:${(Math.random()-0.5)*200}px;`;
+  pContainer.appendChild(p);
+}
+
+// Keyboard shortcuts in game
+document.addEventListener('keydown', e => {
+  if (!gameState.gameRunning) return;
+  const map = {'q':0,'w':1,'e':2,'r':3,'t':4};
+  if (map[e.key.toLowerCase()] !== undefined) useSkill(map[e.key.toLowerCase()]);
+  if (e.code==='Space') { e.preventDefault(); window.attackMonsters && window.attackMonsters(); }
+});
+
+window.addEventListener('resize', () => {
+  const canvas=document.getElementById('gameCanvas');
+  if (canvas) { canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
+});
+
+console.log('⚔️ Sword Masters loaded!');
+</script>
+</body>
+</html>
